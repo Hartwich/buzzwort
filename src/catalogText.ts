@@ -5,7 +5,14 @@ function setup(mode: string, duel: string, team: string, watcher: string, on: st
     fields: {
       mode: { label: mode, options: { duel: { label: duel }, team: { label: team } } },
       watcher: { label: watcher, options: { on: { label: on }, off: { label: off } } },
-      duration: { label: duration }
+      duration: {
+        label: duration,
+        options: {
+          "45000": { label: "45 s" },
+          "60000": { label: "60 s" },
+          "90000": { label: "90 s" }
+        }
+      }
     }
   };
 }
