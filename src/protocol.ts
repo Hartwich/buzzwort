@@ -39,6 +39,8 @@ export interface BuzzwortInput extends PlayerInput {
   pressedAt: number;
   /** Nur im Freien Modus: Wer hat den Begriff erraten? */
   guessedPlayerId?: string;
+  /** Optional card ID guard against simultaneous transitions or double-taps. */
+  cardId?: string;
 }
 
 export type BuzzwortHostActionType = "set_mode" | "set_watcher" | "set_turn_duration";
@@ -83,6 +85,7 @@ export interface BuzzwortState extends BaseRoundState {
 
   cardQueue: BuzzwortCard[];
   currentCard?: BuzzwortCard;
+  cardShownAt?: number;
   remainingCards: number;
 
   solvedTerms: number;
@@ -125,6 +128,7 @@ export interface BuzzwortControllerState {
   isWatcher: boolean;
 
   card?: {
+    id?: string;
     term: string;
     forbidden: string[];
     category: string;

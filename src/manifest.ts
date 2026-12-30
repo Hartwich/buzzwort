@@ -14,6 +14,7 @@ export const buzzwortManifest = {
   supportsTeams: true,
   estimatedRoundDurationMs: 420_000,
   roundCompletionMode: "wait_for_ready",
+  broadcast: { reliableState: true },
   hostChrome: { hud: false },
   controllerChrome: { bare: true, hideScore: true },
   lobbySetup: {

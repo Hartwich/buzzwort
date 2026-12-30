@@ -196,6 +196,7 @@ function buildBuzzwortControllerModel(context: ControllerGameRenderContext): Sec
 
   const isPlaying = state.game?.phase === "playing";
   const isActive = isPlaying && buzzwort.turnPhase === "active";
+  const currentCardId = buzzwort.card?.id;
   const explainerName = buzzwort.currentTurnPlayerId
     ? playerNames.get(buzzwort.currentTurnPlayerId) ?? buzzwort.currentTurnPlayerId
     : undefined;
@@ -242,7 +243,7 @@ function buildBuzzwortControllerModel(context: ControllerGameRenderContext): Sec
         sublabel: t("Euer Team hat es", "Your team guessed it", "Tu equipo acertó", "Votre équipe a trouvé", "Seu time acertou"),
         tone: "positive",
         disabled: !isActive,
-        onPress: () => onInput(createBuzzwortCorrectInput(playerId))
+        onPress: () => onInput(createBuzzwortCorrectInput(playerId, undefined, currentCardId))
       });
     } else {
       for (const targetId of buzzwort.guessTargetPlayerIds ?? []) {
@@ -250,7 +251,7 @@ function buildBuzzwortControllerModel(context: ControllerGameRenderContext): Sec
           id: `buzzwort:guess:${targetId}`,
           name: playerNames.get(targetId) ?? targetId,
           disabled: !isActive,
-          onSelect: () => onInput(createBuzzwortCorrectInput(playerId, targetId))
+          onSelect: () => onInput(createBuzzwortCorrectInput(playerId, targetId, currentCardId))
         });
       }
     }
@@ -261,7 +262,7 @@ function buildBuzzwortControllerModel(context: ControllerGameRenderContext): Sec
       sublabel: t(`Noch ${buzzwort.skipsLeft ?? 0} in diesem Zug`, `${buzzwort.skipsLeft ?? 0} left this turn`, `Quedan ${buzzwort.skipsLeft ?? 0} en este turno`, `Encore ${buzzwort.skipsLeft ?? 0} pour ce tour`, `Restam ${buzzwort.skipsLeft ?? 0} neste turno`),
       tone: "neutral",
       disabled: !isActive || (buzzwort.skipsLeft ?? 0) <= 0,
-      onPress: () => onInput(createBuzzwortSkipInput(playerId))
+      onPress: () => onInput(createBuzzwortSkipInput(playerId, currentCardId))
     });
   }
 
@@ -272,7 +273,7 @@ function buildBuzzwortControllerModel(context: ControllerGameRenderContext): Sec
       sublabel: t("Verbotenes Wort benutzt", "Forbidden word used", "Se usó una palabra prohibida", "Mot interdit prononcé", "Palavra proibida usada"),
       tone: "danger",
       disabled: !isActive,
-      onPress: () => onInput(createBuzzwortViolationInput(playerId))
+      onPress: () => onInput(createBuzzwortViolationInput(playerId, currentCardId))
     });
   }
 

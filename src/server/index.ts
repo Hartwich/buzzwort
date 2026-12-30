@@ -38,6 +38,7 @@ const DEFAULT_TURN_DURATION_MS = 60_000;
 
 const PREVIEW_MS = 4_000;
 const HANDOVER_MS = 3_500;
+const CARD_TRANSITION_GUARD_MS = 350;
 const MAX_SKIPS_PER_TURN = 2;
 const TEAM_TURNS_PER_SIDE = 3;
 const MAX_DUEL_TURNS = 10;
@@ -200,6 +201,7 @@ function beginTurn(state: BuzzwortState, context: ServerGameContext, turnIndex: 
     watcherCursor: assignment.watcherCursor,
     cardQueue: queue,
     currentCard: card,
+    cardShownAt: context.now,
     remainingCards: queue.length,
     message: texts.getReady(explainerName)
   };
@@ -315,20 +317,39 @@ function addPlayerScore(
   return { ...scoreByPlayerId, [playerId]: (scoreByPlayerId[playerId] ?? 0) + delta };
 }
 
-function nextCardState(state: BuzzwortState, context: ServerGameContext): Pick<BuzzwortState, "cardQueue" | "currentCard" | "remainingCards"> {
+function nextCardState(
+  state: BuzzwortState,
+  context: ServerGameContext
+): Pick<BuzzwortState, "cardQueue" | "currentCard" | "cardShownAt" | "remainingCards"> {
   const deck = resolveBuzzwortDeck(context.language);
   const { card, queue } = drawCard(state.cardQueue, deck);
 
-  return { cardQueue: queue, currentCard: card, remainingCards: queue.length };
+  return { cardQueue: queue, currentCard: card, cardShownAt: context.now, remainingCards: queue.length };
+}
+
+function canActOnCurrentCard(state: BuzzwortState, input: BuzzwortInput, now: number): boolean {
+  if (!state.currentCard) {
+    return false;
+  }
+
+  if (input.cardId !== undefined && input.cardId !== state.currentCard.id) {
+    return false;
+  }
+
+  if (state.cardShownAt !== undefined && now - state.cardShownAt < CARD_TRANSITION_GUARD_MS) {
+    return false;
+  }
+
+  return true;
 }
 
 function handleCorrect(state: BuzzwortState, input: BuzzwortInput, context: ServerGameContext): BuzzwortState {
-  if (state.currentTurnPlayerId !== input.playerId || !state.currentCard) {
+  if (state.currentTurnPlayerId !== input.playerId || !canActOnCurrentCard(state, input, context.now)) {
     return state;
   }
 
   const texts = resolveBuzzwortTexts(context.language);
-  const term = state.currentCard.term;
+  const term = state.currentCard!.term;
   let scoreByPlayerId = state.scoreByPlayerId;
   let scoreByTeamId = state.scoreByTeamId;
   let solverName: string;
@@ -378,7 +399,7 @@ function handleCorrect(state: BuzzwortState, input: BuzzwortInput, context: Serv
 }
 
 function handleSkip(state: BuzzwortState, input: BuzzwortInput, context: ServerGameContext): BuzzwortState {
-  if (state.currentTurnPlayerId !== input.playerId || !state.currentCard) {
+  if (state.currentTurnPlayerId !== input.playerId || !canActOnCurrentCard(state, input, context.now)) {
     return state;
   }
 
@@ -387,7 +408,7 @@ function handleSkip(state: BuzzwortState, input: BuzzwortInput, context: ServerG
   }
 
   const texts = resolveBuzzwortTexts(context.language);
-  const term = state.currentCard.term;
+  const term = state.currentCard!.term;
 
   return {
     ...state,
@@ -404,12 +425,12 @@ function handleSkip(state: BuzzwortState, input: BuzzwortInput, context: ServerG
 }
 
 function handleViolation(state: BuzzwortState, input: BuzzwortInput, context: ServerGameContext): BuzzwortState {
-  if (state.currentWatcherPlayerId !== input.playerId || !state.currentCard) {
+  if (state.currentWatcherPlayerId !== input.playerId || !canActOnCurrentCard(state, input, context.now)) {
     return state;
   }
 
   const texts = resolveBuzzwortTexts(context.language);
-  const term = state.currentCard.term;
+  const term = state.currentCard!.term;
   const watcherName = getPlayerName(context.players, texts, input.playerId);
   const watcherTeamId = state.mode === "team" ? state.teamByPlayerId[input.playerId] : undefined;
 
@@ -496,6 +517,7 @@ function buildViewState(
     card:
       canSeeCard && state.currentCard
         ? {
+            id: state.currentCard.id,
             term: state.currentCard.term,
             forbidden: state.currentCard.forbidden,
             category: state.currentCard.category,
